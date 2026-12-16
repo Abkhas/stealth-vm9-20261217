@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SHADOWFERRY — ride the moving shadow or drop the $640 Noon Dial</title>
+<style>
+  html,body{margin:0;padding:0;background:#f3e3bd;font-family:Verdana,Geneva,sans-serif}
+  #wrap{width:1024px;margin:0 auto}
+  canvas{display:block;width:1024px;height:640px}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="1024" height="640"></canvas></div>
+<script src="campaign.js"></script>
+<script>
+(function(){
+'use strict';
+var S = window.SHADOWFERRY;
+var cv = document.getElementById('c'), x = cv.getContext('2d');
+var shot = parseInt((location.search.match(/shot=(\d)/)||[])[1]||'0',10);
+
+// Cover state: yard 10/18 Millrace, riding the mill-sail shadow, Mara
+// Vane on the gate rim, shadow leaves in 4s, suspicion 58%, purse $230.
+var st = { yard:9, purse:S.START_PURSE, suspicion:0.58, depth:1.2,
+           craneSwung:false, cloudCover:0, bellRung:false, ownShadow:0.7,
+           parasol:false, sootCloak:false, bannerHaul:false, sailBrake:false,
+           shadowStopped:false, caught:false, banked:0 };
+var px=590, py=352, sailA=-0.62, t0=performance.now(), keys={}, msg='';
+if (shot===2){ st.purse=140; st.craneSwung=true; px=742; py=330; }
+if (shot===3){ st.purse=340; st.suspicion=0.74; st.shadowStopped=true; px=430; py=360; }
+if (shot===4){ st.purse=145; st.parasol=true; st.suspicion=0.81; px=700; py=380; }
+
+function rr(a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
+  x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function txt(s,a,b,size,col,align,bold){x.font=(bold?'bold ':'')+size+'px Verdana,Geneva,sans-serif';
+  x.fillStyle=col;x.textAlign=align||'left';x.fillText(s,a,b);}
+function pill(a,b,w,label,val,col){x.fillStyle='rgba(255,252,240,0.94)';rr(a,b,w,34,8);x.fill();
+  x.strokeStyle='#274156';x.lineWidth=2;x.stroke();
+  txt(label,a+10,b+22,13,'#5a6b7a','left',true);txt(val,a+w-10,b+23,16,col||'#17324a','right',true);}
+
+function warden(wx,wy,ang,label,col){
+  x.save();x.translate(wx,wy);x.rotate(ang);
+  x.fillStyle='rgba(245,166,35,0.22)';x.beginPath();x.moveTo(0,0);
+  x.lineTo(172,-52);x.lineTo(172,52);x.closePath();x.fill();x.restore();
+  x.fillStyle=col||'#b3312c';x.beginPath();x.arc(wx,wy,17,0,7);x.fill();
+  x.fillStyle='#f2c79b';x.beginPath();x.arc(wx,wy-13,10,0,7);x.fill();
+  x.fillStyle='#17324a';x.fillRect(wx-11,wy-30,22,9);
+  if(label){x.fillStyle='rgba(255,252,240,0.92)';rr(wx-72,wy+22,144,24,6);x.fill();
+    txt(label,wx,wy+39,12,'#17324a','center',true);}
+}
+function figure(fx,fy,coat,label){
+  x.fillStyle='rgba(23,50,74,0.45)';x.beginPath();
+  x.ellipse(fx+34,fy+24,42,9,0.25,0,7);x.fill();           // own shadow
+  x.fillStyle=coat;x.beginPath();x.moveTo(fx-15,fy+26);x.lineTo(fx,fy-22);
+  x.lineTo(fx+15,fy+26);x.closePath();x.fill();
+  x.fillStyle='#f2c79b';x.beginPath();x.arc(fx,fy-30,11,0,7);x.fill();
+  x.fillStyle='#17324a';x.beginPath();x.arc(fx,fy-38,12,Math.PI,0);x.fill();
+  if(label){x.fillStyle='#c1272d';rr(fx-30,fy-74,60,26,7);x.fill();
+    txt(label,fx,fy-56,15,'#fff','center',true);}
+}
+
+function draw(now){
+  var el = shot?0:(now-t0)/1000;
+  if(!shot && !st.shadowStopped) sailA = -0.62 + Math.sin(el*0.35)*0.30;
+  // sunlit yard
+  x.fillStyle='#f6e3b4';x.fillRect(0,0,1024,640);
+  x.fillStyle='#eed49a';for(var i=0;i<9;i++)x.fillRect(0,150+i*46,1024,3);
+  x.fillStyle='#f9ecc6';x.fillRect(24,132,976,352);
+  x.strokeStyle='#c9a45c';x.lineWidth=4;x.strokeRect(24,132,976,352);
+
+  // headline
+  var head = shot===2?'CRANE SWUNG — SHADOW BACK ON THE GATE.'
+           : shot===3?'WINCH WORKED +$110 — THE SHADOW STOPPED.'
+           : shot===4?'MARA KNOWS THAT PARASOL.'
+           : 'THE SAIL SHADOW LEAVES IN 4 SECONDS.';
+  txt(head,26,50,30,'#17324a','left',true);
+  txt(shot===4?'A BOUGHT SHADOW IS NO SHADOW AT ALL — DROP THE $640 DIAL?'
+      :'RIDE IT TO THE GATE OR DROP THE $640 NOON DIAL.',26,88,21,'#c1272d','left',true);
+  pill(790,16,208,'YARD 10/18','MILLRACE','#17324a');
+
+  // mill tower + sails (left)
+  x.fillStyle='#8a5a33';x.fillRect(70,190,86,250);
+  x.fillStyle='#6e4525';x.beginPath();x.moveTo(56,196);x.lineTo(113,138);
+  x.lineTo(170,196);x.closePath();x.fill();
+  x.fillStyle='#fff7e0';x.fillRect(96,300,34,52);
+  var hubx=113,huby=212;
+  for(var b=0;b<4;b++){var a=sailA+b*Math.PI/2;
+    x.save();x.translate(hubx,huby);x.rotate(a);
+    x.fillStyle='#fdf6dd';x.fillRect(8,-13,118,26);
+    x.strokeStyle='#8a5a33';x.lineWidth=3;x.strokeRect(8,-13,118,26);x.restore();}
+  x.fillStyle='#17324a';x.beginPath();x.arc(hubx,huby,13,0,7);x.fill();
+  txt('MILL SAIL',113,468,14,'#6e4525','center',true);
+
+  // the ferry shadow: a great navy wedge sweeping from the sails to gate
+  var gx=880, gy=300;
+  x.fillStyle='rgba(23,50,74,0.30)';x.beginPath();
+  x.moveTo(hubx,huby);x.lineTo(gx+88,gy-128);x.lineTo(gx+100,gy+82);
+  x.lineTo(360,452);x.closePath();x.fill();
+  x.fillStyle='rgba(23,50,74,0.85)';x.beginPath();
+  x.moveTo(hubx,huby);x.lineTo(gx+64,gy-104);x.lineTo(gx+78,gy+62);
+  x.lineTo(382,436);x.closePath();x.fill();
+  x.strokeStyle='rgba(188,210,232,0.28)';x.lineWidth=16;
+  for(var q=0;q<4;q++){x.beginPath();x.moveTo(250+q*150,238+q*22);
+    x.lineTo(330+q*150,404-q*6);x.stroke();}
+  txt('RIDE THIS SHADOW',430,300,20,'#fdf6dd','center',true);
+  txt('leaves the gate in 4s',430,326,15,'#bcd2e8','center',true);
+
+  // crane + load shadow (top right)
+  x.strokeStyle='#5a4632';x.lineWidth=9;x.beginPath();
+  x.moveTo(952,150);x.lineTo(952,300);x.moveTo(700,150);x.lineTo(952,150);x.stroke();
+  var loadx = st.craneSwung?806:716;
+  x.lineWidth=3;x.beginPath();x.moveTo(loadx,150);x.lineTo(loadx,206);x.stroke();
+  x.fillStyle='#a9743f';x.fillRect(loadx-42,206,84,54);
+  x.strokeStyle='#6e4525';x.lineWidth=3;x.strokeRect(loadx-42,206,84,54);
+  x.fillStyle='rgba(23,50,74,0.55)';
+  x.fillRect(loadx-10,268,150,44);                       // load shadow
+  txt('CRANE',loadx,232,15,'#fff7e0','center',true);txt('LOAD',loadx,250,15,'#fff7e0','center',true);
+
+  x.fillStyle='#a9743f';x.fillRect(238,404,52,40);x.fillRect(296,418,40,30);
+  x.strokeStyle='#6e4525';x.lineWidth=3;x.strokeRect(238,404,52,40);
+  x.fillStyle='rgba(23,50,74,0.55)';x.beginPath();
+  x.ellipse(452,452,86,20,-0.08,0,7);x.fill();
+  txt('NEXT SHADOW: BANNER',452,457,12,'#fdf6dd','center',true);
+  x.strokeStyle='#c1272d';x.lineWidth=3;x.setLineDash([7,6]);
+  x.beginPath();x.moveTo(560,392);x.lineTo(492,438);x.stroke();x.setLineDash([]);
+  x.fillStyle='rgba(255,252,240,0.92)';rr(446,392,170,22,6);x.fill();txt('transfer gap 3.2m lit',531,407,12,'#c1272d','center',true);
+  // gate + Mara Vane on the rim
+  x.fillStyle='#2e7d4f';rr(884,196,104,128,8);x.fill();
+  txt('GATE',936,252,26,'#fff','center',true);
+  txt('EXIT E',936,282,15,'#dff2e4','center',true);
+  warden(838,404,-2.55,'MARA VANE — the rim','#7a1f3d');
+  warden(286,178,0.55,'EDGE-WATCHER');
+  warden(640,424,-2.15,'SUN-WARDEN');
+  warden(196,448,-0.35,'');
+
+  // player inside the shadow, dial in hand
+  figure(px,py,'#c1272d','YOU');
+  x.fillStyle='#e8b23a';x.beginPath();x.arc(px+24,py-4,13,0,7);x.fill();
+  x.strokeStyle='#8a5a33';x.lineWidth=3;x.stroke();
+  x.fillStyle='rgba(255,252,240,0.92)';rr(px-8,py+16,78,22,6);x.fill();txt('$640 DIAL',px+31,py+32,12,'#17324a','center',true);
+  if(st.parasol){x.fillStyle='#7a4fa3';x.beginPath();
+    x.arc(px,py-44,46,Math.PI,0);x.closePath();x.fill();
+    txt('PARASOL $85',px,py-100,13,'#7a4fa3','center',true);}
+  if(st.shadowStopped)txt('SHADOW STOPPED — EVERYONE LOOKS',512,150,19,'#c1272d','center',true);
+  if(msg)txt(msg,512,150,19,'#c1272d','center',true);
+  if(st.caught)txt('CAUGHT — THE $640 DIAL DROPS. R TO RETRY',512,330,30,'#c1272d','center',true);
+  if(st.banked)txt('OUT WITH THE SHADOW — $640 BANKED',512,330,30,'#2e7d4f','center',true);
+
+  pill(26,100,230,'PURSE','$'+st.purse,'#17324a');
+  pill(526,100,250,'SUSPICION',Math.round(st.suspicion*100)+'%','#c1272d');
+  pill(266,100,250,'OWN SHADOW',st.ownShadow.toFixed(1)+'m on stone','#17324a');
+
+  // numbered priced decision strip
+  var opts=[['1  PAY CRANE $90','load-shadow swings back'],
+            ['2  WORK WINCH +$110','shadow stops, suspicion +16%'],
+            ['3  DASH LIT AS-IS','caught: drop the $640 dial']];
+  for(var o=0;o<3;o++){var ox=24+o*330;
+    x.fillStyle=o===2?'#f7d9d4':'#fffcf0';rr(ox,496,316,74,10);x.fill();
+    x.strokeStyle=o===2?'#c1272d':'#274156';x.lineWidth=3;x.stroke();
+    txt(opts[o][0],ox+16,530,20,o===2?'#c1272d':'#17324a','left',true);
+    txt(opts[o][1],ox+16,556,15,'#42586b','left',false);}
+  txt('18 YARDS · 112 WARDENS · 7 KINDS · 6 TOOLS · 54 STARS · WASD RIDE · Q CRANE · F WINCH · E EXIT',
+      512,612,17,'#17324a','center',true);
+}
+
+function inShadow(){
+  // depth proxy: distance inside the sail wedge band toward the gate
+  var band = 300 + (px-113)*0.16;
+  return (py>band-150 && py<band+170 && px>180) ? 1.6 : -1.2;
+}
+function step(now){
+  if(!shot && !st.caught && !st.banked){
+    var sp = keys.shift?4.4:2.7;
+    if(keys.a)px-=sp; if(keys.d)px+=sp; if(keys.w)py-=sp; if(keys.s)py+=sp;
+    px=Math.max(40,Math.min(980,px)); py=Math.max(150,Math.min(470,py));
+    st.depth = inShadow();
+    var rate = S.exposure({depth:st.depth,sunHeight:0.8,running:!!keys.shift,
+      sootCloak:st.sootCloak,parasol:st.parasol,inCone:st.depth<0,
+      onEdge:Math.abs(st.depth)<0.4,edgeWatcher:true,bossPresent:true,
+      bellRung:st.bellRung});
+    st.suspicion = Math.min(1, Math.max(0, st.suspicion + (rate-0.12)*0.004));
+    if(st.suspicion>=1){st.caught=true;}
+  }
+  draw(now);
+  if(!shot) requestAnimationFrame(step);
+}
+addEventListener('keydown',function(e){
+  keys[e.key.toLowerCase()]=true;
+  if(e.key==='q'||e.key==='1'){var r=S.buy(st,'crane-swing');
+    if(r.ok){st=Object.assign(st,r.state);msg='CRANE SWUNG — SHADOW BACK ON THE GATE';}
+    else msg='PURSE CANNOT COVER $90';}
+  if(e.key==='f'||e.key==='2'){st=Object.assign(st,S.workWinch(st));
+    msg='WINCH +$110 — SHADOW STOPPED';}
+  if(e.key==='3'){st.depth=-1;var ex=S.exitYard(st);
+    if(ex.caught)st.caught=true;}
+  if(e.key==='e'){st.depth=inShadow();var ex2=S.exitYard(st);
+    if(ex2.caught)st.caught=true; else st.banked=ex2.banked;}
+  if(e.key==='r')location.reload();
+});
+addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
+draw(performance.now());
+if(!shot) requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>
